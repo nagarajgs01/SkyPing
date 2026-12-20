@@ -1,3 +1,7 @@
+import WeatherCard from './components/WeatherCard'
+import ViewingList from './components/ViewingList'
+import { viewingCategory } from './utils/visibility'
+import type { Weather } from './types/aircraft'
 import { subscribeToPush } from './services/push'
 import { useState } from 'react'
 import AircraftRadar from './components/AircraftRadar'
@@ -18,11 +22,30 @@ import {
 } from 'lucide-react'
 
 function App() {
+  const [weather, setWeather] = useState<Weather | null>(null)
+  const [showAll, setShowAll] = useState(false)
+
   const [aircraft, setAircraft] = useState<Aircraft[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [flightStatus, setFlightStatus] = useState('Waiting for location')
   const [fetchingFlights, setFetchingFlights] = useState(false)
   const [lastUpdated, setLastUpdated] = useState<string | null>(null)
+
+  const currentCandidates = aircraft.filter(
+    plane => viewingCategory(plane) === 'now'
+  )
+
+  const upcomingCandidates = aircraft.filter(
+    plane => viewingCategory(plane) === 'upcoming'
+  )
+
+  const possibleCandidates = aircraft.filter(
+    plane => viewingCategory(plane) === 'possible'
+  )
+
+  const displayedAircraft = showAll
+    ? aircraft
+    : [...currentCandidates, ...upcomingCandidates]
 
   const selectedAircraft =
     aircraft.find(plane => plane.id === selectedId) ?? null
@@ -35,6 +58,7 @@ function App() {
       const data = await getNearbyAircraft(latitude, longitude)
 
       setAircraft(data.aircraft)
+      setWeather(data.weather ?? null)
       setLastUpdated(new Date().toLocaleTimeString())
       setFlightStatus(`${data.total} aircraft detected`)
     } catch (error) {
@@ -191,8 +215,28 @@ function App() {
             </button>
           </div>
 
+          <div className="mb-3 grid grid-cols-2 gap-2">
+            <button
+              onClick={() => setShowAll(false)}
+              className={`rounded-lg px-3 py-2 text-sm ${
+                !showAll ? 'bg-blue-600' : 'bg-slate-800'
+              }`}
+            >
+              Viewing candidates
+            </button>
+
+            <button
+              onClick={() => setShowAll(true)}
+              className={`rounded-lg px-3 py-2 text-sm ${
+                showAll ? 'bg-blue-600' : 'bg-slate-800'
+              }`}
+            >
+              All aircraft
+            </button>
+          </div>
+
           <AircraftRadar
-            aircraft={aircraft}
+            aircraft={displayedAircraft}
             selectedId={selectedId}
             onSelect={plane => setSelectedId(plane.id)}
           />
@@ -213,10 +257,40 @@ function App() {
         </div>
 
 
+        {lastUpdated && (
+          <>
+            <WeatherCard weather={weather} />
+
+            <ViewingList
+              title="Look up now"
+              aircraft={currentCandidates}
+              onSelect={plane => setSelectedId(plane.id)}
+            />
+
+            <ViewingList
+              title="Upcoming flyovers"
+              aircraft={upcomingCandidates}
+              onSelect={plane => setSelectedId(plane.id)}
+            />
+
+            <details className="mt-6">
+              <summary className="cursor-pointer text-sm text-slate-400">
+                Other possible sightings ({possibleCandidates.length})
+              </summary>
+
+              <ViewingList
+                title="Possible sightings"
+                aircraft={possibleCandidates}
+                onSelect={plane => setSelectedId(plane.id)}
+              />
+            </details>
+          </>
+        )}
+
         <section className="mt-6 grid grid-cols-3 gap-3">
           {[
             { label: 'Nearby', Icon: Plane },
-            { label: 'Visible', Icon: Eye },
+            { label: 'Candidates', Icon: Eye },
             { label: 'Alerts', Icon: Bell },
           ].map(({ label, Icon }) => (
             <div
@@ -226,8 +300,12 @@ function App() {
             >
               <Icon className="h-5 w-5 text-blue-400" />
               <p className="mt-2 text-2xl font-bold">
-                {label === 'Nearby' && lastUpdated
-                  ? aircraft.length
+                {lastUpdated
+                  ? label === 'Nearby'
+                    ? aircraft.length
+                    : label === 'Candidates'
+                      ? currentCandidates.length
+                      : '—'
                   : '—'}
               </p>
               <p className="text-xs text-slate-400">{label}</p>

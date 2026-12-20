@@ -1,3 +1,4 @@
+import { aircraftColor } from '../utils/visibility'
 import type { Aircraft } from '../types/aircraft'
 
 interface Props {
@@ -118,7 +119,7 @@ export default function AircraftRadar({
                      L2 3 L2 8 L5 10 L-5 10
                      L-2 8 L-2 3 L-10 6 L-10 3
                      L-2 -3 Z"
-                  fill={selected ? '#60a5fa' : '#94a3b8'}
+                  fill={selected ? '#60a5fa' : aircraftColor(plane)}
                   stroke="#07111f"
                   strokeWidth="0.5"
                 />
