@@ -1,0 +1,22 @@
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets
+.env
+.env.*
+!.env.example
+vapid_private.pem
+
+# Local database
+*.db
+*.sqlite3
+
+# Frontend
+node_modules/
+dist/
+
+# macOS
+.DS_Store
